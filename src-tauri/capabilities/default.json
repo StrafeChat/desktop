@@ -17,6 +17,7 @@
     "core:window:allow-is-focused",
     "core:window:allow-start-dragging",
     "core:window:allow-set-badge-count",
+    "core:window:allow-set-badge-label",
     "core:window:allow-set-overlay-icon",
     "core:window:allow-request-user-attention",
     "core:webview:allow-create-webview-window",
