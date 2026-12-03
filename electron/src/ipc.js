@@ -18,6 +18,7 @@ const media = require('./media');
 const updater = require('./updater');
 const windows = require('./window');
 const { relaunch } = require('./launch');
+const { createSsoLoopback } = require('./ssoLoopback');
 
 const PLATFORMS = { linux: 'linux', win32: 'windows', darwin: 'mac' };
 
@@ -202,6 +203,14 @@ function registerIpc(ctx) {
   handle('strafe:games:running', (event) => games(event).runningPrograms());
   handle('strafe:games:add', (event, id, name) => games(event).add(id, name));
   handle('strafe:games:remove', (event, key) => games(event).remove(key));
+
+  // Single sign-on's loopback listener (src/ssoLoopback.js): the instance's callback page
+  // forwards the code to it from the system browser. Bringing the app forward when it does.
+  const sso = createSsoLoopback({ onArrive: () => windows.showMain() });
+  app.on('before-quit', () => sso.closeAll());
+  handle('strafe:sso:listen', () => sso.listen());
+  handle('strafe:sso:wait', (_event, port) => sso.wait(Number(port)));
+  handle('strafe:sso:cancel', (_event, port) => sso.cancel(Number(port)));
 
   handle('strafe:screen:sources', () => media.sources());
   handle('strafe:screen:choose', (_event, id) => media.choose(id));

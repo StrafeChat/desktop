@@ -25,6 +25,7 @@ use tauri::{
 
 mod discord;
 mod games;
+mod sso;
 
 use discord::{Discord, Presence};
 
@@ -105,7 +106,7 @@ fn load_prefs(app: &AppHandle) -> Prefs {
         .unwrap_or_default()
 }
 
-fn show_main(app: &AppHandle) {
+pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(MAIN_WINDOW) {
         let _ = w.show();
         let _ = w.unminimize();
@@ -396,6 +397,7 @@ pub fn run() {
     builder
         .manage(PrefsState(Mutex::new(Prefs::default())))
         .manage(Shown(Mutex::new(false)))
+        .manage(sso::SsoLoopback::default())
         .invoke_handler(tauri::generate_handler![
             desktop_accounts_load,
             desktop_accounts_save,
@@ -413,6 +415,9 @@ pub fn run() {
             games::games_running_programs,
             games::games_add,
             games::games_remove,
+            sso::sso_listen,
+            sso::sso_wait,
+            sso::sso_cancel,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

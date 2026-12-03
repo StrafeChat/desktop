@@ -139,6 +139,13 @@ if (info) {
       install: () => call('strafe:updater:install'),
     },
 
+    // Single sign-on's way back from the system browser (src/ssoLoopback.js).
+    sso: {
+      listen: () => call('strafe:sso:listen'),
+      wait: (port) => call('strafe:sso:wait', Number(port)),
+      cancel: (port) => call('strafe:sso:cancel', Number(port)),
+    },
+
     screen: {
       sources: () => call('strafe:screen:sources'),
       choose: (id) => call('strafe:screen:choose', String(id)),

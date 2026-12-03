@@ -24,6 +24,13 @@ file covers what is particular to this repository. `README.md` has the detail.
   never parses, keeps, logs or sends the rest. Listing with libc (`proc_listallpids`,
   `proc_pidinfo`, `proc_pidpath`) would avoid even that read.
 
+- Single sign-on comes back to the app through a one-shot loopback listener on `127.0.0.1`
+  (`electron/src/ssoLoopback.js`, `src-tauri/src/sso.rs`; RFC 8252): the instance's
+  `/auth/sso/callback` page forwards the code to it from the system browser. It only carries
+  `code`, `state` and `error` back; the page finishes the sign-in with the binding it kept, so
+  never let the listener do anything with what it receives, bind it to anything but loopback,
+  or keep it open past its one request.
+
 ## The bridge contract
 
 - The page reaches the Electron shell only through `window.strafeDesktop`, whose contract is
