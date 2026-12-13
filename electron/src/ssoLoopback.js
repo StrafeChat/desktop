@@ -65,11 +65,16 @@ function createSsoLoopback(opts = {}) {
           'Cache-Control': 'no-store',
           'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
           'Referrer-Policy': 'no-referrer',
+          Connection: 'close',
         });
-        res.end(DONE_PAGE);
+        const params = pick(url.searchParams);
         const port = server.address().port;
-        finish(port, pick(url.searchParams));
-        opts.onArrive?.();
+        // Flush DONE_PAGE to the socket before finish() closes the server and tears down
+        // connections, otherwise the browser gets ERR_CONNECTION_RESET instead of the page.
+        res.end(DONE_PAGE, () => {
+          finish(port, params);
+          opts.onArrive?.();
+        });
       });
       server.on('error', reject);
       server.listen(0, '127.0.0.1', () => {
