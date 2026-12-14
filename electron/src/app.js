@@ -19,7 +19,7 @@ const { SCHEME } = require('./origin');
 const store = require('./store');
 const autostart = require('./autostart');
 const windows = require('./window');
-const { registerAppProtocol } = require('./protocol');
+const { registerAppProtocol, setUpEmbedReferer } = require('./protocol');
 const { setUpMedia } = require('./media');
 const { createTray } = require('./tray');
 const { registerIpc } = require('./ipc');
@@ -136,6 +136,7 @@ if (!app.requestSingleInstanceLock()) {
     // Chromium's spell checker would fetch dictionaries from Google; off for the whole session.
     ses.setSpellCheckerEnabled(false);
     registerAppProtocol();
+    setUpEmbedReferer(ses);
     setUpMedia(ses);
 
     const configDir = app.getPath('userData');

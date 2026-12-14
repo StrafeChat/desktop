@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { resolveRequest, mimeType } = require('../src/protocol');
+const { resolveRequest, mimeType, ensureEmbedReferer, YOUTUBE_EMBED_REFERER } = require('../src/protocol');
 
 /** A small web build: index.html, a hashed asset, the docs' own index pages. */
 function webBuild(t) {
@@ -66,4 +66,13 @@ test('content types', () => {
   assert.equal(mimeType('x.WOFF2'), 'font/woff2');
   assert.equal(mimeType('x.JPG'), 'image/jpeg');
   assert.equal(mimeType('x.unknown'), 'application/octet-stream');
+});
+
+test('ensureEmbedReferer supplies an https Referer when stripped by tauri://', () => {
+  assert.deepEqual(ensureEmbedReferer({}), { Referer: YOUTUBE_EMBED_REFERER });
+  assert.deepEqual(ensureEmbedReferer({ referer: 'tauri://localhost/' }), { Referer: YOUTUBE_EMBED_REFERER });
+  assert.deepEqual(
+    ensureEmbedReferer({ Referer: 'https://app.strafe.chat/', Accept: 'text/html' }),
+    { Referer: 'https://app.strafe.chat/', Accept: 'text/html' },
+  );
 });

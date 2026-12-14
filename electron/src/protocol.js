@@ -110,4 +110,45 @@ function registerAppProtocol() {
   });
 }
 
-module.exports = { MIME, mimeType, resolveRequest, webRoot, registerAppProtocol };
+/**
+ * YouTube embeds refuse playback (Error 153) when the iframe request carries no HTTP(S)
+ * Referer header. Chromium strips Referer from custom schemes like `tauri://localhost`, even
+ * with `referrerpolicy="strict-origin-when-cross-origin"`. Supplying a synthetic https origin
+ * keyed to the app's reverse-DNS bundle identifier follows YouTube's documented guidance for
+ * desktop/native apps without leaking any chat URL or tying the shell to one instance.
+ */
+const YOUTUBE_EMBED_REFERER = 'https://chat.strafe.desktop/';
+const YOUTUBE_EMBED_URLS = [
+  'https://www.youtube-nocookie.com/*',
+  'https://youtube-nocookie.com/*',
+  'https://www.youtube.com/*',
+  'https://youtube.com/*',
+];
+
+function ensureEmbedReferer(requestHeaders) {
+  const headers = { ...(requestHeaders || {}) };
+  const existingKey = Object.keys(headers).find((k) => k.toLowerCase() === 'referer');
+  const existing = existingKey ? String(headers[existingKey] || '') : '';
+  if (/^https?:\/\//i.test(existing)) return headers;
+  if (existingKey && existingKey !== 'Referer') delete headers[existingKey];
+  headers.Referer = YOUTUBE_EMBED_REFERER;
+  return headers;
+}
+
+function setUpEmbedReferer(ses) {
+  ses.webRequest.onBeforeSendHeaders({ urls: YOUTUBE_EMBED_URLS }, (details, callback) => {
+    callback({ requestHeaders: ensureEmbedReferer(details.requestHeaders) });
+  });
+}
+
+module.exports = {
+  MIME,
+  mimeType,
+  resolveRequest,
+  webRoot,
+  registerAppProtocol,
+  YOUTUBE_EMBED_REFERER,
+  YOUTUBE_EMBED_URLS,
+  ensureEmbedReferer,
+  setUpEmbedReferer,
+};
