@@ -51,6 +51,9 @@ jobs:
       - run: npm ci --prefix electron --ignore-scripts
       - run: npm --prefix electron test
       - run: npm --prefix electron audit --audit-level=high
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit --file src-tauri/Cargo.lock
   build:
     needs: validate
     permissions:

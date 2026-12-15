@@ -19,3 +19,67 @@ jobs:
       - run: node scripts/check-release.mjs
       - run: npm --prefix electron test
       - run: npm --prefix electron audit --audit-level=high
+  rust-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit --file src-tauri/Cargo.lock
+  native:
+    needs: [electron, rust-audit]
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - run: npm ci --prefix web
+      - run: node scripts/check-release.mjs
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib games
+      # These are CI installers, without updater signatures. This workflow has no release
+      # permission or publisher secrets and never writes latest.json or creates a release.
+      - name: Package candidate for validation
+        shell: bash
+        run: npm run tauri -- build --target ${{ matrix.target }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Verify macOS app signature and media entitlements
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="src-tauri/target/${{ matrix.target }}/release/bundle/macos/Strafe.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          ents=$(codesign --display --entitlements - --xml "$app" 2>/dev/null)
+          for key in com.apple.security.device.audio-input com.apple.security.device.camera; do
+            grep -q "$key" <<<"$ents"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.target }}
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/
+          retention-days: 14
