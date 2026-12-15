@@ -21,7 +21,10 @@
     "build:dir": "electron-builder --linux dir -c.extraMetadata.version=$(node -p \"require('../package.json').version\")"
   },
   "devDependencies": {
-    "electron": "44.7.0",
-    "electron-builder": "26.17.0"
+    "electron": "44.12.2",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }

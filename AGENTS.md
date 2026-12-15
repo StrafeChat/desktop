@@ -44,6 +44,8 @@ file covers what is particular to this repository. `README.md` has the detail.
 
 - The version lives in `package.json` and `src-tauri/Cargo.toml` only. `electron/package.json`'s
   is never shipped: the build scripts pass the root one to electron-builder.
+- Root package-lock metadata and Cargo.lock must agree too; `node scripts/check-release.mjs`
+  checks the release identity before builds.
 - A `v<version>` tag runs `.github/workflows/release.yml`: Tauri builds Windows and macOS and
   drafts the release with `latest.json`; the `linux` job builds and signs the AppImage, deb and
   rpm; `linux-release` attaches them and adds their entries to `latest.json`.

@@ -36,7 +36,23 @@ on:
   workflow_dispatch:
 
 jobs:
+  validate:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: electron/package-lock.json
+      - run: node scripts/check-release.mjs
+      - run: npm ci --prefix electron --ignore-scripts
+      - run: npm --prefix electron test
+      - run: npm --prefix electron audit --audit-level=high
   build:
+    needs: validate
     permissions:
       contents: write
     strategy:
@@ -70,6 +86,8 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
+      - id: identity
+        run: node scripts/check-release.mjs
       - run: npm ci && npm ci --prefix web
 
       # Game detection (src-tauri/src/games), compiled and run on the OS it ships for: the cases
@@ -90,7 +108,7 @@ jobs:
           releaseName: 'Strafe Desktop v__VERSION__'
           releaseBody: 'Installers for Windows, macOS and Linux are below. Installed copies update themselves.'
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ steps.identity.outputs.prerelease }}
           includeUpdaterJson: true
 
       # A bundle whose code signature does not cover all of it is what macOS reports as
@@ -117,6 +135,7 @@ jobs:
           done
 
   linux:
+    needs: validate
     # WebKitGTK cannot carry an end-to-end encrypted call, so Linux gets the same web client on
     # Chromium instead (docs/linux-voice.md).
     runs-on: ubuntu-22.04
@@ -138,6 +157,8 @@ jobs:
             electron/package-lock.json
 
       # The root install is only for the Tauri CLI, which does the signing below.
+      - id: identity
+        run: node scripts/check-release.mjs
       - run: npm ci && npm ci --prefix web && npm ci --prefix electron
 
       - name: rpmbuild, for the rpm target
