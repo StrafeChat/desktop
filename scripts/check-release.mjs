@@ -2,8 +2,8 @@ import { readFileSync, appendFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL('package.json', root)));
 const lock = JSON.parse(readFileSync(new URL('package-lock.json', root)));
-const cargoLock = readFileSync(new URL('src-tauri/Cargo.lock', root), 'utf8');
-const cargo = readFileSync(new URL('src-tauri/Cargo.toml', root), 'utf8');
+const cargoLock = readFileSync(new URL('src-tauri/Cargo.lock', root), 'utf8').replace(/\r\n/g, '\n');
+const cargo = readFileSync(new URL('src-tauri/Cargo.toml', root), 'utf8').replace(/\r\n/g, '\n');
 if (lock.version !== pkg.version || lock.packages[''].version !== pkg.version || !cargo.split(/\n\[/)[0].includes(`version = "${pkg.version}"`) || !cargoLock.includes(`name = "strafe-desktop"\nversion = "${pkg.version}"`)) {
  throw new Error('Desktop package, lockfile and Cargo versions must match');
 }
