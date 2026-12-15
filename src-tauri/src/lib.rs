@@ -25,6 +25,7 @@ use tauri::{
 
 mod discord;
 mod games;
+mod screen_capture;
 mod sso;
 
 use discord::{Discord, Presence};
@@ -398,6 +399,7 @@ pub fn run() {
         .manage(PrefsState(Mutex::new(Prefs::default())))
         .manage(Shown(Mutex::new(false)))
         .manage(sso::SsoLoopback::default())
+        .manage(screen_capture::ScreenCapture::default())
         .invoke_handler(tauri::generate_handler![
             desktop_accounts_load,
             desktop_accounts_save,
@@ -418,6 +420,9 @@ pub fn run() {
             sso::sso_listen,
             sso::sso_wait,
             sso::sso_cancel,
+            screen_capture::screen_capture_sources,
+            screen_capture::screen_capture_start,
+            screen_capture::screen_capture_stop,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

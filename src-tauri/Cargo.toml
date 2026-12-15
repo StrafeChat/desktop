@@ -1,6 +1,6 @@
 [package]
 name = "strafe-desktop"
-version = "1.12.1"
+version = "1.13.0"
 description = "Strafe - the desktop app"
 authors = ["StrafeChat"]
 license = "MIT"
@@ -37,6 +37,14 @@ sysinfo = { version = "0.38", default-features = false, features = ["system"] }
 tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
+
+# Strafe's own screen-share picker (src/screen_capture.rs): Windows Graphics Capture for
+# the frames, WebView2 shared buffers to hand them to the page, GDI for the previews.
+[target.'cfg(windows)'.dependencies]
+windows-capture = "2.0.1"
+webview2-com = "0.39"
+base64 = "0.22"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Storage_Xps", "Win32_UI_WindowsAndMessaging"] }
 
 # WebKitGTK ships with WebRTC and getUserMedia switched off; voice needs both (see lib.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
