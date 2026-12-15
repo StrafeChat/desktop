@@ -214,6 +214,8 @@ function registerIpc(ctx) {
 
   handle('strafe:screen:sources', () => media.sources());
   handle('strafe:screen:choose', (_event, id) => media.choose(id));
+  handle('strafe:screen:portal', () => media.portal());
+  handle('strafe:screen:preparePortal', (_event, mode) => media.preparePortal(String(mode)));
 }
 
 module.exports = { registerIpc };

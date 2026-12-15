@@ -149,6 +149,8 @@ if (info) {
     screen: {
       sources: () => call('strafe:screen:sources'),
       choose: (id) => call('strafe:screen:choose', String(id)),
+      portal: () => call('strafe:screen:portal'),
+      preparePortal: (mode) => call('strafe:screen:preparePortal', String(mode)),
     },
 
     // Optional: a build that cannot detect games, and every popup, has no `games` at all.

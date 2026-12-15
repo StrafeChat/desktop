@@ -26,6 +26,40 @@ let choice = null;
 
 const isWayland = () => process.env.XDG_SESSION_TYPE === 'wayland';
 
+/**
+ * Wayland: the desktop portal is the only thing that may show what is on screen, so the app
+ * cannot draw its own previews there. What it can do is ask first whether a screen or a
+ * window is wanted - the portal then lists only that kind - and share the last pick again.
+ * Chromium keeps the portal's grant for a source it captured while the app runs (the same
+ * mechanism that lets one portal prompt cover both listing and capturing), so handing it the
+ * remembered source again normally starts without a prompt; if the portal no longer accepts
+ * the grant, it simply asks again.
+ */
+let portalChoice = null;
+/** The last source the portal handed over this run: { source, kind }. */
+let lastPortalSource = null;
+
+function takePortalChoice() {
+  const c = portalChoice;
+  portalChoice = null;
+  return c && Date.now() < c.expires ? c.mode : null;
+}
+
+/** For the app's dialog on Wayland: null elsewhere, else what can be offered. */
+function portal() {
+  if (!isWayland()) return null;
+  return {
+    last: lastPortalSource ? { kind: lastPortalSource.kind } : null,
+  };
+}
+
+/** What the next getDisplayMedia call asks the portal for: 'screen', 'window' or 'last'. */
+function preparePortal(mode) {
+  if (mode !== 'screen' && mode !== 'window' && mode !== 'last') throw new Error('Unknown kind of source.');
+  if (!isWayland()) throw new Error('Only the Wayland portal takes this.');
+  portalChoice = { mode, expires: Date.now() + CHOICE_TTL_MS };
+}
+
 function takeChoice() {
   const c = choice;
   choice = null;
@@ -80,10 +114,18 @@ async function pickDisplaySource(request) {
     return list.find((s) => s.id === chosen) || null;
   }
   if (isWayland()) {
+    const mode = takePortalChoice();
+    if (mode === 'last' && lastPortalSource) return lastPortalSource.source;
     // Listing sources on Wayland is what opens the portal's picker; it hands back the one
-    // the person picked, or nothing if they cancelled.
-    const list = await desktopCapturer.getSources({ types: ['screen', 'window'] });
-    return list[0] || null;
+    // the person picked, or nothing if they cancelled. Asking for one kind makes the portal
+    // list only that kind.
+    const kind = mode === 'screen' || mode === 'window' ? mode : null;
+    const list = await desktopCapturer.getSources({ types: kind ? [kind] : ['screen', 'window'] });
+    const source = list[0] || null;
+    if (source) {
+      lastPortalSource = { source, kind: kind || (source.id.startsWith('window:') ? 'window' : 'screen') };
+    }
+    return source;
   }
   // X11 without a choice from the app's picker: nothing is shared unasked.
   if (!env.dev.shareSource) return null;
@@ -115,4 +157,4 @@ function setUpMedia(ses) {
   });
 }
 
-module.exports = { setUpMedia, sources, choose, ALLOWED };
+module.exports = { setUpMedia, sources, choose, portal, preparePortal, ALLOWED };
