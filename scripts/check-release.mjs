@@ -12,4 +12,4 @@ if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== `v$
 }
 console.log(`Release identity: ${pkg.version}`);
 
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${pkg.version}\nprerelease=${pkg.version.includes('-')}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${pkg.version}\nprerelease=${pkg.version.includes('-')}\nwindows_bundles=${pkg.version.includes('-') ? 'nsis' : 'nsis,msi'}\n`);

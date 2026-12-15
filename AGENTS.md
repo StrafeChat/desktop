@@ -44,6 +44,9 @@ file covers what is particular to this repository. `README.md` has the detail.
 
 - The version lives in `package.json` and `src-tauri/Cargo.toml` only. `electron/package.json`'s
   is never shipped: the build scripts pass the root one to electron-builder.
+- Prerelease Windows builds use NSIS only: MSI cannot encode labels such as `beta.1`.
+  Stable builds retain NSIS and MSI. `check-release.mjs` emits `windows_bundles` for both CI
+  and release packaging; keep the application's SemVer identity intact.
 - Root package-lock metadata and Cargo.lock must agree too; `node scripts/check-release.mjs`
   checks the release identity before builds.
 - A `v<version>` tag runs `.github/workflows/release.yml`: Tauri builds Windows and macOS and

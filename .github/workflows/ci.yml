@@ -60,13 +60,14 @@ jobs:
           workspaces: './src-tauri -> target'
       - run: npm ci
       - run: npm ci --prefix web
-      - run: node scripts/check-release.mjs
+      - id: identity
+        run: node scripts/check-release.mjs
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib games
       # These are CI installers, without updater signatures. This workflow has no release
       # permission or publisher secrets and never writes latest.json or creates a release.
       - name: Package candidate for validation
         shell: bash
-        run: npm run tauri -- build --target ${{ matrix.target }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        run: npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ runner.os == 'Windows' && steps.identity.outputs.windows_bundles || 'app,dmg' }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: Verify macOS app signature and media entitlements
         if: runner.os == 'macOS'
         shell: bash
