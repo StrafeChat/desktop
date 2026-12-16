@@ -11,7 +11,7 @@ const windowState = require('./windowState');
 const { validateWindowState } = windowState;
 
 const PRELOAD = path.join(__dirname, '..', 'preload.js');
-const BACKGROUND = '#17211c';
+const BACKGROUND = '#191b20';
 /** If the client never says it has painted (dev server down, a broken build), show the window
  * anyway so the failure is visible instead of a silent process. */
 const FALLBACK_SHOW_MS = 8000;
