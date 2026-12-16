@@ -82,3 +82,17 @@ file covers what is particular to this repository. `README.md` has the detail.
 - Packaging: `npm --prefix electron run build:dir` gives the unpacked app in
   `electron/dist/linux-unpacked/`. Check sandbox changes on a system that restricts user
   namespaces (Ubuntu 24.04), with the AppImage and with the deb.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repository's GitHub Issues (`StrafeChat/desktop`), worked with the `gh` CLI; external PRs are not triaged. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default roles, each label named after its role: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repository root, created when a term or decision is settled. See `docs/agents/domain.md`.
