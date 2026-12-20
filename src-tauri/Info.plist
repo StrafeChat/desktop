@@ -5,7 +5,8 @@
   tauri.conf.json on its own). macOS refuses the microphone and the camera to an app that does
   not say why it wants them, and WebKit checks for these strings before it even asks: without
   them every getUserMedia in a call fails, so nobody on the Mac app could speak or show video.
-  The text is what macOS shows in its permission prompt.
+  The text is what macOS shows in its permission prompt. NSAppleEventsUsageDescription is for
+  listening activity (src/music/macos.rs), which asks Spotify and Music what is playing.
 -->
 <plist version="1.0">
 <dict>
@@ -13,5 +14,7 @@
 	<string>Strafe uses your microphone for voice calls.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Strafe uses your camera for video calls.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Strafe asks Spotify and Music what is playing, so it can show it on your profile when you turn on sharing what you listen to.</string>
 </dict>
 </plist>

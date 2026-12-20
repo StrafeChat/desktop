@@ -741,6 +741,6 @@ test('bridge: the preload and the main process name the same strafe:games:* chan
   assert.deepEqual(channels(preload), [...agreed, 'strafe:games:activity'].sort());
   assert.deepEqual(channels(app), ['strafe:games:activity']);
   // Saving the accounts tells game sharing which account is signed in and which are gone.
-  assert.match(ipc, /handle\('strafe:accounts:save', \(_event, value\) => \{\n\s+store\.saveAccounts\(ctx\.configDir, value\);[\s\S]*?ctx\.games\?\.accountsSaved\(value\);\n\s+\}\);/);
+  assert.match(ipc, /handle\('strafe:accounts:save', \(_event, value\) => \{\n\s+store\.saveAccounts\(ctx\.configDir, value\);[\s\S]*?ctx\.games\?\.accountsSaved\(value\);(\n\s+ctx\.music\?\.accountsSaved\(value\);)?\n\s+\}\);/);
   for (const m of ['getState', 'setShare', 'setHidden', 'rename', 'runningPrograms', 'add', 'remove', 'onActivityChanged']) assert.match(preload, new RegExp(`\\b${m}\\b`));
 });

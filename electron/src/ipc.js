@@ -97,13 +97,13 @@ function notify(title, body) {
 }
 
 /**
- * @param {object} ctx { prefs, discord, games, configDir } from app.js; prefs is replaced on
- * save; games is null when game activity is unavailable.
+ * @param {object} ctx { prefs, discord, games, music, configDir } from app.js; prefs is replaced on
+ * save; games is null when game activity is unavailable, music when listening activity is.
  */
 function registerIpc(ctx) {
   // Synchronous, once, as the preload starts: the bridge's constant fields.
   ipcMain.on('strafe:info', (event) => {
-    event.returnValue = fromApp(event) ? { appVersion: app.getVersion(), platform: PLATFORMS[process.platform] || 'linux', games: !!ctx.games } : null;
+    event.returnValue = fromApp(event) ? { appVersion: app.getVersion(), platform: PLATFORMS[process.platform] || 'linux', games: !!ctx.games, music: !!ctx.music } : null;
   });
 
   on('strafe:ready', (event) => {
@@ -152,6 +152,7 @@ function registerIpc(ctx) {
     // Game sharing is per account: switching accounts switches it, and forgetting one forgets
     // that it was sharing (src/games accountsSaved).
     ctx.games?.accountsSaved(value);
+    ctx.music?.accountsSaved(value);
   });
 
   handle('strafe:prefs:load', () => ({ ...ctx.prefs }));
@@ -203,6 +204,15 @@ function registerIpc(ctx) {
   handle('strafe:games:running', (event) => games(event).runningPrograms());
   handle('strafe:games:add', (event, id, name) => games(event).add(id, name));
   handle('strafe:games:remove', (event, key) => games(event).remove(key));
+
+  // Listening activity (src/music), the same way: main window only, checked again there.
+  const music = (event) => {
+    if (!fromMainWindow(event)) throw new Error('Only the main window can do that.');
+    if (!ctx.music) throw new Error('This build of Strafe cannot tell what is playing.');
+    return ctx.music;
+  };
+  handle('strafe:music:getState', (event) => music(event).getState());
+  handle('strafe:music:setShare', (event, on, account) => music(event).setShare(on, account));
 
   // Single sign-on's loopback listener (src/ssoLoopback.js): the instance's callback page
   // forwards the code to it from the system browser. Bringing the app forward when it does.

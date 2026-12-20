@@ -23,6 +23,15 @@ file covers what is particular to this repository. `README.md` has the detail.
   buffer (KERN_PROCARGS2) whenever it lists processes; the shell takes only the path from it and
   never parses, keeps, logs or sends the rest. Listing with libc (`proc_listallpids`,
   `proc_pidinfo`, `proc_pidpath`) would avoid even that read.
+- Listening activity ("Listening to X") is the same shape: off per account until turned on
+  (`music.json`, its own owner-only file beside `activity.json`), and while off no player is
+  looked at. Linux reads MPRIS with `busctl` (`electron/src/music`; no D-Bus library, and no
+  feature without busctl), skipping browsers and Electron apps; Windows reads the system media
+  controls and takes only an allowlist of music apps (a browser's session is usually a video,
+  and Firefox's app id is an opaque hash), with no cover art since SMTC gives no address; macOS
+  asks Spotify and Music over Apple events with a JXA script (`NSAppleEventsUsageDescription` in
+  `Info.plist`, the automation entitlement in `Entitlements.plist`). All three keep one start
+  time per play so polling does not resend it, and report a paused player as nothing.
 
 - Single sign-on comes back to the app through a one-shot loopback listener on `127.0.0.1`
   (`electron/src/ssoLoopback.js`, `src-tauri/src/sso.rs`; RFC 8252): the instance's
