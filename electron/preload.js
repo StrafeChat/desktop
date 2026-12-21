@@ -72,6 +72,27 @@ const games = {
   },
 };
 
+/** What a listening push may carry: the track's strings and times, or null. */
+function trackFields(t) {
+  if (!t || typeof t !== 'object' || typeof t.title !== 'string') return null;
+  const s = (v) => (typeof v === 'string' ? v : '');
+  const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  return { title: t.title, artist: s(t.artist), album: s(t.album), player: s(t.player), art_url: s(t.art_url), started_at: n(t.started_at), ends_at: n(t.ends_at) };
+}
+
+/** Listening activity (strafe:music:*, the main process's src/music). Main window only. */
+const music = {
+  getState: () => call('strafe:music:getState'),
+  setShare: (on, account) => call('strafe:music:setShare', on === true, String(account)),
+  onListeningChanged(cb) {
+    const listener = (_event, track) => {
+      if (typeof cb === 'function') cb(trackFields(track));
+    };
+    ipcRenderer.on('strafe:music:listening', listener);
+    return () => ipcRenderer.removeListener('strafe:music:listening', listener);
+  },
+};
+
 if (info) {
   // The main process starts popups (the OAuth consent page) with this flag.
   const isPopup = process.argv.includes('--strafe-popup');
@@ -155,6 +176,7 @@ if (info) {
 
     // Optional: a build that cannot detect games, and every popup, has no `games` at all.
     ...(info.games === true && !isPopup ? { games } : {}),
+    ...(info.music === true && !isPopup ? { music } : {}),
   };
 
   contextBridge.exposeInMainWorld('strafeDesktop', deepFreeze(bridge));

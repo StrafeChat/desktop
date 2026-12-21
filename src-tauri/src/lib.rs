@@ -25,6 +25,7 @@ use tauri::{
 
 mod discord;
 mod games;
+mod music;
 mod screen_capture;
 mod sso;
 
@@ -151,6 +152,9 @@ fn desktop_accounts_save(app: AppHandle, value: serde_json::Value) -> Result<(),
     // Game sharing is per account: switching accounts switches it.
     if let Some(games) = app.try_state::<games::Games>() {
         games.accounts_saved(&value);
+    }
+    if let Some(music) = app.try_state::<music::Music>() {
+        music.accounts_saved(&value);
     }
     Ok(())
 }
@@ -417,6 +421,8 @@ pub fn run() {
             games::games_running_programs,
             games::games_add,
             games::games_remove,
+            music::music_get_state,
+            music::music_set_share,
             sso::sso_listen,
             sso::sso_wait,
             sso::sso_cancel,
@@ -431,6 +437,8 @@ pub fn run() {
             app.manage(Discord::start(prefs.discord_presence));
             // Game activity: looks at nothing until sharing is on for the signed-in account.
             app.manage(games::start(&handle));
+            // Listening activity: the same, for the song playing now.
+            app.manage(music::start(&handle));
             *app.state::<PrefsState>().0.lock().unwrap() = prefs;
             build_tray(&handle)?;
             enable_media(&handle);
@@ -471,6 +479,9 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 if let Some(games) = app.try_state::<games::Games>() {
                     games.stop();
+                }
+                if let Some(music) = app.try_state::<music::Music>() {
+                    music.stop();
                 }
             }
         });

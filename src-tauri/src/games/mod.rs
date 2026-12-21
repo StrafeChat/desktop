@@ -32,7 +32,7 @@ mod vdf;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_support;
+pub(crate) mod tests_support;
 
 use std::{sync::Arc, time::Duration};
 

@@ -25,6 +25,8 @@ const { createTray } = require('./tray');
 const { registerIpc } = require('./ipc');
 const { Discord, DISCORD_APP_ID } = require('./discord');
 const { Games } = require('./games');
+const { Music } = require('./music');
+const { hasBusctl } = require('./music/mpris');
 const { gamesFile, loadGames } = require('./games/data');
 
 /** The Tauri app's identifier, and so the name of the directories it keeps its files in. */
@@ -57,6 +59,28 @@ function startGames(configDir, debug) {
   });
   games.start();
   return games;
+}
+
+/**
+ * Listening activity (src/music): off until turned on in Settings -> Activity, then the track
+ * playing now goes to the main window only. Null without busctl (no MPRIS to read), which
+ * leaves the feature out of the bridge.
+ */
+function startMusic(configDir, debug) {
+  if (!hasBusctl()) {
+    debug('listening activity is unavailable: busctl is not installed');
+    return null;
+  }
+  const music = new Music({
+    configDir,
+    debug,
+    onListening: (track) => {
+      const win = windows.mainWindow();
+      if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send('strafe:music:listening', track);
+    },
+  });
+  music.start();
+  return music;
 }
 
 /** An XDG base directory, or its default when unset or (which the spec says to ignore)
@@ -140,7 +164,7 @@ if (!app.requestSingleInstanceLock()) {
     setUpMedia(ses);
 
     const configDir = app.getPath('userData');
-    ctx = { configDir, prefs: store.loadPrefs(configDir), discord: null, games: null };
+    ctx = { configDir, prefs: store.loadPrefs(configDir), discord: null, games: null, music: null };
     const debug = app.isPackaged ? () => {} : (msg) => console.error(msg);
     // STRAFE_DISCORD_APP_ID (development only) swaps the application; empty turns it off.
     const appId = env.dev.discordAppId !== undefined ? env.dev.discordAppId.trim() : DISCORD_APP_ID;
@@ -150,8 +174,12 @@ if (!app.requestSingleInstanceLock()) {
       debug,
     });
     ctx.games = startGames(configDir, debug);
-    // Back from sleep: the game being shared may have ended hours ago.
-    powerMonitor.on('resume', () => ctx?.games?.resume());
+    ctx.music = startMusic(configDir, debug);
+    // Back from sleep: the game (or song) being shared may have ended hours ago.
+    powerMonitor.on('resume', () => {
+      ctx?.games?.resume();
+      ctx?.music?.resume();
+    });
 
     // Before the window loads: its preload asks for strafe:info synchronously.
     registerIpc(ctx);
@@ -176,6 +204,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('will-quit', () => {
     ctx?.discord?.stop();
     ctx?.games?.stop();
+    ctx?.music?.stop();
   });
   app.on('window-all-closed', () => app.quit());
 }
