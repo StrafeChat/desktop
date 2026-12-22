@@ -93,6 +93,23 @@ const music = {
   },
 };
 
+/** Voice shortcuts outside the window (strafe:shortcuts:*, src/shortcuts). Main window only. */
+const shortcuts = {
+  info: () => call('strafe:shortcuts:info'),
+  set: (list) =>
+    call(
+      'strafe:shortcuts:set',
+      (Array.isArray(list) ? list : []).map((s) => ({ id: String(s?.id), combo: String(s?.combo), description: String(s?.description) })),
+    ),
+  onTrigger(cb) {
+    const listener = (_event, id, down) => {
+      if (typeof cb === 'function') cb(String(id), down === true);
+    };
+    ipcRenderer.on('strafe:shortcuts:trigger', listener);
+    return () => ipcRenderer.removeListener('strafe:shortcuts:trigger', listener);
+  },
+};
+
 if (info) {
   // The main process starts popups (the OAuth consent page) with this flag.
   const isPopup = process.argv.includes('--strafe-popup');
@@ -177,6 +194,7 @@ if (info) {
     // Optional: a build that cannot detect games, and every popup, has no `games` at all.
     ...(info.games === true && !isPopup ? { games } : {}),
     ...(info.music === true && !isPopup ? { music } : {}),
+    ...(isPopup ? {} : { shortcuts }),
   };
 
   contextBridge.exposeInMainWorld('strafeDesktop', deepFreeze(bridge));

@@ -97,7 +97,7 @@ function notify(title, body) {
 }
 
 /**
- * @param {object} ctx { prefs, discord, games, music, configDir } from app.js; prefs is replaced on
+ * @param {object} ctx { prefs, discord, games, music, shortcuts, configDir } from app.js; prefs is replaced on
  * save; games is null when game activity is unavailable, music when listening activity is.
  */
 function registerIpc(ctx) {
@@ -213,6 +213,15 @@ function registerIpc(ctx) {
   };
   handle('strafe:music:getState', (event) => music(event).getState());
   handle('strafe:music:setShare', (event, on, account) => music(event).setShare(on, account));
+
+  // Voice shortcuts outside the window (src/shortcuts). Main window only: a popup runs the
+  // whole client too, and its empty list would take the call's shortcuts away.
+  const shortcuts = (event) => {
+    if (!fromMainWindow(event)) throw new Error('Only the main window can do that.');
+    return ctx.shortcuts;
+  };
+  handle('strafe:shortcuts:info', (event) => shortcuts(event).info());
+  handle('strafe:shortcuts:set', (event, list) => shortcuts(event).set(list));
 
   // Single sign-on's loopback listener (src/ssoLoopback.js): the instance's callback page
   // forwards the code to it from the system browser. Bringing the app forward when it does.

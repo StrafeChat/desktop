@@ -62,7 +62,7 @@ jobs:
       - run: npm ci --prefix web
       - id: identity
         run: node scripts/check-release.mjs
-      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib games
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib -- games shortcuts
       # These are CI installers, without updater signatures. This workflow has no release
       # permission or publisher secrets and never writes latest.json or creates a release.
       - name: Package candidate for validation

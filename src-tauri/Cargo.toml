@@ -1,6 +1,6 @@
 [package]
 name = "strafe-desktop"
-version = "1.15.0"
+version = "1.16.0"
 description = "Strafe - the desktop app"
 authors = ["StrafeChat"]
 license = "MIT"
@@ -45,7 +45,11 @@ windows-capture = "2.0.1"
 webview2-com = "0.39"
 base64 = "0.22"
 # Media_Control: the system media controls, for listening activity (src/music/windows.rs).
-windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "Media_Control", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Storage_Xps", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "Media_Control", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Storage_Xps", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+# Voice shortcuts while another window has focus (src/shortcuts.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-global-shortcut = "2"
 
 # WebKitGTK ships with WebRTC and getUserMedia switched off; voice needs both (see lib.rs).
 [target.'cfg(target_os = "linux")'.dependencies]

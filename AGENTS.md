@@ -33,6 +33,15 @@ file covers what is particular to this repository. `README.md` has the detail.
   `Info.plist`, the automation entitlement in `Entitlements.plist`). All three keep one start
   time per play so polling does not resend it, and report a paused player as nothing.
 
+- Global voice shortcuts (mute, deafen, leave, push-to-talk) are set by the page
+  (`web/src/stores/globalShortcuts.ts`) only during a call and only with the setting on, off by
+  default. The shell listens for exactly the combinations it was given and nothing else: never a
+  keyboard hook, an evdev reader or anything that could see other typing. Windows polls those
+  keys (`src-tauri/src/shortcuts.rs`), macOS sets system hotkeys, Linux asks the GlobalShortcuts
+  portal (`electron/src/shortcuts`, its own small D-Bus client) and falls back to Electron's
+  `globalShortcut` on X11, which reports no release and so has no push-to-talk. The portal only
+  answers an app with a `.desktop` file; an AppImage gets a hidden one the first time.
+
 - Single sign-on comes back to the app through a one-shot loopback listener on `127.0.0.1`
   (`electron/src/ssoLoopback.js`, `src-tauri/src/sso.rs`; RFC 8252): the instance's
   `/auth/sso/callback` page forwards the code to it from the system browser. It only carries

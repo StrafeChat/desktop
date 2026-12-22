@@ -27,6 +27,7 @@ mod discord;
 mod games;
 mod music;
 mod screen_capture;
+mod shortcuts;
 mod sso;
 
 use discord::{Discord, Presence};
@@ -399,9 +400,13 @@ pub fn run() {
             Some(vec!["--minimized"]),
         ));
 
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+
     builder
         .manage(PrefsState(Mutex::new(Prefs::default())))
         .manage(Shown(Mutex::new(false)))
+        .manage(shortcuts::Shortcuts::default())
         .manage(sso::SsoLoopback::default())
         .manage(screen_capture::ScreenCapture::default())
         .invoke_handler(tauri::generate_handler![
@@ -423,6 +428,8 @@ pub fn run() {
             games::games_remove,
             music::music_get_state,
             music::music_set_share,
+            shortcuts::shortcuts_info,
+            shortcuts::shortcuts_set,
             sso::sso_listen,
             sso::sso_wait,
             sso::sso_cancel,

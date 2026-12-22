@@ -13,7 +13,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { app, Menu, powerMonitor, protocol, session } = require('electron');
+const { app, globalShortcut, Menu, powerMonitor, protocol, session } = require('electron');
 const env = require('./env');
 const { SCHEME } = require('./origin');
 const store = require('./store');
@@ -26,6 +26,8 @@ const { registerIpc } = require('./ipc');
 const { Discord, DISCORD_APP_ID } = require('./discord');
 const { Games } = require('./games');
 const { Music } = require('./music');
+const { Shortcuts } = require('./shortcuts');
+const { writeHiddenEntry } = require('./shortcuts/appEntry');
 const { hasBusctl } = require('./music/mpris');
 const { gamesFile, loadGames } = require('./games/data');
 
@@ -81,6 +83,19 @@ function startMusic(configDir, debug) {
   });
   music.start();
   return music;
+}
+
+/** Voice shortcuts outside the window (src/shortcuts): listens for nothing until the page asks. */
+function startShortcuts(debug) {
+  return new Shortcuts({
+    globalShortcut,
+    writeEntry: () => writeHiddenEntry({ appPath: app.isPackaged ? undefined : app.getAppPath() }),
+    debug,
+    onTrigger: (id, down) => {
+      const win = windows.mainWindow();
+      if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send('strafe:shortcuts:trigger', id, down);
+    },
+  });
 }
 
 /** An XDG base directory, or its default when unset or (which the spec says to ignore)
@@ -164,8 +179,8 @@ if (!app.requestSingleInstanceLock()) {
     setUpMedia(ses);
 
     const configDir = app.getPath('userData');
-    ctx = { configDir, prefs: store.loadPrefs(configDir), discord: null, games: null, music: null };
     const debug = app.isPackaged ? () => {} : (msg) => console.error(msg);
+    ctx = { configDir, prefs: store.loadPrefs(configDir), discord: null, games: null, music: null, shortcuts: startShortcuts(debug) };
     // STRAFE_DISCORD_APP_ID (development only) swaps the application; empty turns it off.
     const appId = env.dev.discordAppId !== undefined ? env.dev.discordAppId.trim() : DISCORD_APP_ID;
     ctx.discord = new Discord({
@@ -205,6 +220,7 @@ if (!app.requestSingleInstanceLock()) {
     ctx?.discord?.stop();
     ctx?.games?.stop();
     ctx?.music?.stop();
+    ctx?.shortcuts.stop();
   });
   app.on('window-all-closed', () => app.quit());
 }
