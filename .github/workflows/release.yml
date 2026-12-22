@@ -62,9 +62,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
+          - platform: macos-15-intel
             args: --target aarch64-apple-darwin
-          - platform: macos-latest
+          - platform: macos-15-intel
             args: --target x86_64-apple-darwin
           - platform: windows-latest
             args: ''
@@ -82,8 +82,8 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          # Both macOS slices are built on the arm64 runner.
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          # Both macOS slices are built on the Intel runner: GitHub often has no arm64 one free.
+          targets: ${{ matrix.platform == 'macos-15-intel' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: swatinem/rust-cache@v2
         with:
@@ -121,7 +121,7 @@ jobs:
       # which is what people download, and also requires the microphone and camera
       # entitlements, without which the hardened runtime keeps calls silent and dark.
       - name: Check the macOS signature
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'macos-15-intel'
         run: |
           set -euo pipefail
           target="${{ matrix.args }}"
