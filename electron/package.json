@@ -26,6 +26,8 @@
   },
   "overrides": {
     "tar": "^8.0.2",
+    "plist": "^5.2.2",
+    "semver@>=7 <7.8.6": "^7.8.6",
     "app-builder-lib": {
       "minimatch": "^11.0.13",
       "@electron/universal": {
