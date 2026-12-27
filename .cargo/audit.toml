@@ -1,0 +1,10 @@
+# Read by `cargo audit` when it runs from the repository root (CI and the release workflow).
+# One line per advisory, with why it cannot reach the people who use our installers and what
+# has to change for the line to go.
+[advisories]
+ignore = [
+  # zbus 5: a D-Bus message with an unknown header field cuts the program off from the bus.
+  # Compiled only on Linux, where we ship the Electron shell, so no installer contains it.
+  # Remove when tauri-plugin-opener and tauri-plugin-single-instance accept zbus >= 6.9.
+  "RUSTSEC-2026-0724",
+]
